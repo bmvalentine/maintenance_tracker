@@ -105,6 +105,28 @@ export interface MaintenanceSchedule {
   updated_at: string
 }
 
+export interface StatusCounts {
+  ok: number
+  due_soon: number
+  overdue: number
+  unknown: number
+}
+
+export interface AssetDashboard {
+  asset: Asset
+  /** Worst status among the car's active schedules. */
+  status: ScheduleStatus
+  counts: StatusCounts
+  /** Only schedules needing attention, worst first. Healthy ones are in `counts`. */
+  attention: MaintenanceSchedule[]
+}
+
+export interface Dashboard {
+  generated_on: string
+  totals: StatusCounts
+  assets: AssetDashboard[]
+}
+
 export interface ScheduleTemplate {
   service_type_id: number
   service_type_key: string

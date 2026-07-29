@@ -25,7 +25,16 @@ from app.schemas.schedule import (
 )
 from app.schemas.service_type import ServiceTypeRead
 
-_ORDERED_SEVERITY = (ScheduleStatus.overdue, ScheduleStatus.due_soon, ScheduleStatus.ok)
+# Worst first. `unknown` outranks `ok` for the same reason a half-evaluable
+# schedule reports `unknown`: a thing we could not assess must not be rolled up
+# into a clean bill of health. Sorting and roll-up both read from this tuple so
+# they cannot disagree.
+SEVERITY_ORDER: tuple[ScheduleStatus, ...] = (
+    ScheduleStatus.overdue,
+    ScheduleStatus.due_soon,
+    ScheduleStatus.unknown,
+    ScheduleStatus.ok,
+)
 
 
 @dataclass(frozen=True)
@@ -124,10 +133,12 @@ def compute_due(
 
 
 def worst_status(statuses: list[ScheduleStatus]) -> ScheduleStatus:
-    for candidate in _ORDERED_SEVERITY:
+    for candidate in SEVERITY_ORDER:
         if candidate in statuses:
             return candidate
-    return ScheduleStatus.unknown if statuses else ScheduleStatus.ok
+    # Nothing tracked is not the same as nothing assessable: an asset with no
+    # schedules has nothing wrong with it (decision 26).
+    return ScheduleStatus.ok
 
 
 def get_schedule(db: Session, schedule_id: int) -> MaintenanceSchedule:

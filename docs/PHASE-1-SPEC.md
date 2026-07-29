@@ -292,6 +292,8 @@ DELETE /schedules/{id}            (soft delete / deactivate)
 POST   /schedules/{id}/complete   (mark done; creates a linked history record)
 
 GET    /dashboard                 (aggregated due/overdue across assets)
+                                  per car: overall status, status counts, and the
+                                  schedules needing attention, worst car first
 GET    /reports/spend             (out-of-pocket totals per car; optional ?start_date=&end_date=)
 
 GET    /export/backup             (full JSON export)
@@ -395,6 +397,8 @@ Added during implementation kickoff (2026-07-29):
 23. **Meter is a high-water mark:** Deleting or lowering a service record does not lower `Asset.current_meter_reading`, because standalone readings have no backing record to recompute from. `POST /assets/{id}/meter-reading` with `allow_decrease: true` is the way to correct it.
 24. **Unused intervals rejected:** The API rejects an `interval_meter` on a `time_only` schedule (and vice versa), which is stricter than the database CHECK. A stored-but-ignored interval would display as if it affected the due date.
 25. **Service type keys are immutable:** `ServiceType.label`, `active`, and `sort_order` are editable; `key` is not, since records and schedules match on it.
+26. **A car with no schedules is `ok`, not `unknown`:** on the dashboard, tracking nothing means nothing is wrong. `unknown` is reserved for a schedule that exists but lacks a baseline, which is a prompt to act.
+27. **Endpoints are built alongside the screen that consumes them** rather than as a separate backend phase, so each API contract is designed once and the UI is written against the real shape.
 
 ---
 

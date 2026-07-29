@@ -304,12 +304,16 @@ class TestWorstStatus:
     @pytest.mark.parametrize(
         ("statuses", "expected"),
         [
+            # Nothing tracked means nothing is wrong.
             ([], ScheduleStatus.ok),
             ([ScheduleStatus.ok], ScheduleStatus.ok),
             ([ScheduleStatus.unknown], ScheduleStatus.unknown),
-            ([ScheduleStatus.ok, ScheduleStatus.unknown], ScheduleStatus.ok),
+            # One unassessable schedule must not be absorbed into a clean result.
+            ([ScheduleStatus.ok, ScheduleStatus.unknown], ScheduleStatus.unknown),
             ([ScheduleStatus.due_soon, ScheduleStatus.ok], ScheduleStatus.due_soon),
+            ([ScheduleStatus.due_soon, ScheduleStatus.unknown], ScheduleStatus.due_soon),
             ([ScheduleStatus.due_soon, ScheduleStatus.overdue], ScheduleStatus.overdue),
+            ([ScheduleStatus.overdue, ScheduleStatus.unknown], ScheduleStatus.overdue),
         ],
     )
     def test_severity_ordering(

@@ -2,6 +2,7 @@ import type {
   Asset,
   AssetCreateInput,
   AssetUpdateInput,
+  Dashboard,
   MaintenanceRecord,
   MaintenanceSchedule,
   RecordFilters,
@@ -114,6 +115,10 @@ export const api = {
       request<void>('POST', '/auth/password', { current_password, new_password }),
     updateDisplayName: (display_name: string) =>
       request<User>('PATCH', '/auth/me', { display_name }),
+  },
+
+  dashboard: {
+    get: () => request<Dashboard>('GET', '/dashboard'),
   },
 
   serviceTypes: {
