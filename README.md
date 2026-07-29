@@ -6,8 +6,8 @@ A local-first app for tracking maintenance history and upcoming service needs �
 
 Phase 1 is in progress. See [`docs/PHASE-1-SPEC.md`](docs/PHASE-1-SPEC.md) for the full requirements, data model, API surface, and UI plan — that document is the source of truth for what gets built.
 
-**Done:** data layer (models, migrations, seeded service types) and session-based authentication.
-**Next:** asset CRUD, maintenance records, schedules and due-date logic, dashboard, reports, export/import, then the React frontend.
+**Done:** data layer (models, migrations, seeded service types), session-based authentication, and the core API — assets and car details, maintenance history, and maintenance schedules with due-date computation and record auto-linking.
+**Next:** dashboard and spend report endpoints, JSON backup/restore and CSV export, then the React frontend.
 
 ## Phase 1 at a glance
 
@@ -57,6 +57,21 @@ Run the API:
 
 Interactive API docs are at http://127.0.0.1:8000/docs. To reach the API from another
 device on your home network, add `--host 0.0.0.0`.
+
+### A few API behaviours worth knowing
+
+These follow from the spec but are easy to trip over:
+
+- **The odometer only goes up on its own.** Logging a back-dated service record never
+  lowers `current_meter_reading`, and neither does deleting a record. To correct a
+  mistyped reading, `POST /api/assets/{id}/meter-reading` with `"allow_decrease": true`.
+- **Schedules are computed, not stored.** `next_due_date`, `next_due_meter_reading`, and
+  `status` are derived on every read, so they cannot drift from the records behind them.
+- **A schedule with no baseline reports `unknown`, not `ok`.** Give it a
+  `last_performed_date` / `last_performed_meter_reading`, or log the first service.
+- **Records link themselves to schedules** by asset and service type. Pinning a specific
+  record by hand (`last_performed_record_id`) opts that schedule out of auto-linking;
+  setting it back to `null` opts it in again.
 
 ### Other CLI commands
 

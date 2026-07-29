@@ -163,11 +163,16 @@ VIN, license plate, current odometer, and purchase details to be entered by the 
 | due_rule | enum | `whichever_first`, `meter_only`, `time_only` |
 | last_performed_record_id | FK → MaintenanceRecord | nullable; last matching history entry |
 | last_performed_date / last_performed_meter_reading | override fields | used if no linked record (e.g. seeded from memory) |
+| manual_link | bool | true when the link above was pinned by hand rather than derived by auto-linking |
 | active | bool | |
+
+A linked record supersedes the two override fields entirely rather than being merged with them, so "last performed" always comes from one coherent source.
 
 **Computed (not stored):** `next_due_meter_reading`, `next_due_date`, `status` (`ok` / `due_soon` / `overdue` / `unknown`) — derived at read time from interval + last performed.
 
 `unknown` was added during implementation. A schedule seeded on car creation has no linked record and no override values, so there is nothing to compute a due point from. Reporting it as `ok` would hide it, and `overdue` or `due_soon` would invent urgency from missing data. `unknown` renders as a neutral "needs baseline" prompt to enter a last-performed date/reading or log the first service.
+
+For a `whichever_first` schedule where only one half can be evaluated — say a date baseline exists but no meter baseline — a definite `overdue` or `due_soon` from the half that *is* known is still reported, since the missing half could only make things worse. But `ok` is withheld until every half the rule uses has actually been checked; otherwise a missing baseline would read as reassurance. That case reports `unknown`.
 
 **Pre-seeded templates on car creation** *(default: yes, editable/removable per car)*:
 
@@ -185,7 +190,11 @@ Seven templates, not the six listed originally: "Air filter (engine + cabin)" is
 
 **"Due soon" threshold:** Confirmed at within 500 meter units (miles, for cars) or 30 days of due date (not user-configurable in Phase 1).
 
-**Auto-linking:** Confirmed — saving a `MaintenanceRecord` auto-matches and updates the corresponding schedule's "last performed" by `asset_id` + `service_type_id`, with a manual override/link option in the UI for edge cases. A partial unique index on (`asset_id`, `service_type_id`) `WHERE active` guarantees at most one candidate schedule per record, so the match never has a tie to break. Deleting a linked record clears the schedule's `last_performed_record_id` and re-links to the next most recent matching record, if any.
+**Auto-linking:** Confirmed — saving a `MaintenanceRecord` auto-matches and updates the corresponding schedule's "last performed" by `asset_id` + `service_type_id`, with a manual override/link option in the UI for edge cases. A partial unique index on (`asset_id`, `service_type_id`) `WHERE active` guarantees at most one candidate schedule per record, so the match never has a tie to break.
+
+Rather than patching the link on each event, auto-linking recomputes it from scratch: find the newest record for this asset and service type, and point at it (or at nothing). Record creation, editing, service-type changes, deletion, and adding a schedule to a car that already has history all reduce to that one operation.
+
+The `manual_link` flag is what lets both halves of this decision coexist. Recomputation alone would erase a hand-picked link the moment any matching record was saved; never recomputing would leave stale links behind when a record's service type changed. So auto-linking skips schedules flagged `manual_link`, and pinning a record by hand sets the flag. Clearing the link (`last_performed_record_id: null`) unsets it and immediately re-derives the automatic answer.
 
 ### 4.6 Extensibility note (for future asset types)
 
@@ -231,6 +240,10 @@ status = overdue   if current_meter_reading >= next_due_meter_reading OR today >
 
 Meter-only or time-only schedules use just the relevant half of this logic.
 
+Thresholds are configurable (`MT_DUE_SOON_METER_THRESHOLD`, default 500; `MT_DUE_SOON_DAY_THRESHOLD`, default 30) and both boundaries are inclusive: exactly 500 miles or exactly 30 days out reads as `due_soon`, and exactly at the due point reads as `overdue`. When a half cannot be evaluated — no baseline, or an asset with no current meter reading — see the `unknown` rules in §4.5.
+
+All three values are computed at read time from the current state and are never stored, so a schedule cannot drift out of date with the records behind it.
+
 ### 5.2 Reporting (Phase 1)
 
 Single report: **Total out-of-pocket cost per car**, filterable by:
@@ -260,15 +273,23 @@ PATCH  /assets/{id}
 DELETE /assets/{id}          (soft delete / archive)
 POST   /assets/{id}/meter-reading (standalone meter update, no service record)
 
-GET    /assets/{id}/records
+GET    /service-types             (vocabulary for pickers; ?include_inactive=)
+POST   /service-types             (user-added type; key is normalized to a slug)
+PATCH  /service-types/{id}        (label / active / sort_order; key is immutable)
+GET    /schedule-templates        (defaults to prefill the Add-car form; ?asset_type=)
+
+GET    /assets/{id}/records       (?service_type_id=&coverage_type=&start_date=&end_date=&limit=&offset=)
 POST   /assets/{id}/records
+GET    /records/{id}
 PATCH  /records/{id}
 DELETE /records/{id}
 
-GET    /assets/{id}/schedules
+GET    /assets/{id}/schedules     (?include_inactive=)
 POST   /assets/{id}/schedules
+GET    /schedules/{id}
 PATCH  /schedules/{id}
-DELETE /schedules/{id}
+DELETE /schedules/{id}            (soft delete / deactivate)
+POST   /schedules/{id}/complete   (mark done; creates a linked history record)
 
 GET    /dashboard                 (aggregated due/overdue across assets)
 GET    /reports/spend             (out-of-pocket totals per car; optional ?start_date=&end_date=)
@@ -369,6 +390,11 @@ Added during implementation kickoff (2026-07-29):
 18. **Template schedules:** Seven templates with concrete default intervals; engine and cabin air filters split into separate entries (§4.5).
 19. **Backup contents:** JSON backup includes argon2 password hashes so a restore is immediately usable (§8).
 20. **Frontend tooling:** Vite + React + TypeScript with CSS modules; no UI component framework (§9).
+21. **Manual link flag:** `MaintenanceSchedule.manual_link` added so auto-linking and the §4.5 manual override can coexist without one overwriting the other.
+22. **Partial due evaluation:** A half-evaluable `whichever_first` schedule reports a definite `overdue`/`due_soon`, but reports `unknown` rather than `ok` (§4.5).
+23. **Meter is a high-water mark:** Deleting or lowering a service record does not lower `Asset.current_meter_reading`, because standalone readings have no backing record to recompute from. `POST /assets/{id}/meter-reading` with `allow_decrease: true` is the way to correct it.
+24. **Unused intervals rejected:** The API rejects an `interval_meter` on a `time_only` schedule (and vice versa), which is stricter than the database CHECK. A stored-but-ignored interval would display as if it affected the due date.
+25. **Service type keys are immutable:** `ServiceType.label`, `active`, and `sort_order` are editable; `key` is not, since records and schedules match on it.
 
 ---
 

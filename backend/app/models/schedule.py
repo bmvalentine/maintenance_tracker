@@ -36,6 +36,11 @@ class MaintenanceSchedule(Base, TimestampMixin):
     last_performed_date: Mapped[date | None]
     last_performed_meter_reading: Mapped[int | None]
 
+    # Distinguishes a link the user set by hand (§4.5's override for mismatched
+    # service-type naming) from one auto-linking maintains. Without it, either
+    # auto-linking clobbers the user's choice or stale auto-links never clear.
+    manual_link: Mapped[bool] = mapped_column(default=False)
+
     active: Mapped[bool] = mapped_column(default=True, index=True)
 
     asset: Mapped[Asset] = relationship(back_populates="schedules")

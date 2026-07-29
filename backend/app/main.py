@@ -4,7 +4,7 @@ from fastapi import APIRouter, FastAPI
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api.routes import auth
+from app.api.routes import assets, auth, records, reference, schedules
 from app.config import Settings, get_settings
 
 API_PREFIX = "/api"
@@ -43,6 +43,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(auth.router)
+    api.include_router(reference.router)
+    api.include_router(assets.router)
+    api.include_router(records.asset_router)
+    api.include_router(records.router)
+    api.include_router(schedules.asset_router)
+    api.include_router(schedules.router)
 
     @api.get("/health", tags=["meta"])
     def health() -> dict[str, str]:
