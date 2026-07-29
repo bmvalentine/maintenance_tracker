@@ -1,0 +1,185 @@
+:root {
+  /* Neutrals: a slightly warm grey, which reads less clinical than pure grey
+     next to the amber and red status colours. */
+  --c-bg: #f7f7f5;
+  --c-surface: #ffffff;
+  --c-surface-sunken: #f1f1ee;
+  --c-border: #e2e2dd;
+  --c-border-strong: #c9c9c2;
+
+  --c-text: #1d1d1b;
+  --c-text-muted: #6b6b64;
+  --c-text-faint: #93938b;
+
+  --c-accent: #1f6feb;
+  --c-accent-hover: #1a5fd0;
+  --c-accent-soft: #e8f0fe;
+
+  /* Schedule status. Each has a text colour dark enough for body copy and a
+     tinted background, so status never depends on hue alone. */
+  --c-ok: #1a7f47;
+  --c-ok-bg: #e6f4ec;
+  --c-due-soon: #9a6400;
+  --c-due-soon-bg: #fdf3e0;
+  --c-overdue: #b3261e;
+  --c-overdue-bg: #fdeceb;
+  --c-unknown: #5c5c8a;
+  --c-unknown-bg: #eeeef6;
+
+  --c-danger: #b3261e;
+  --c-danger-hover: #8f1e18;
+  --c-danger-soft: #fdeceb;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+
+  --shadow-sm: 0 1px 2px rgba(20, 20, 15, 0.06);
+  --shadow: 0 2px 8px rgba(20, 20, 15, 0.08);
+  --shadow-lg: 0 12px 32px rgba(20, 20, 15, 0.16);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+
+  --header-height: 60px;
+  --content-max: 1120px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #17171a;
+    --c-surface: #202024;
+    --c-surface-sunken: #1a1a1e;
+    --c-border: #32323a;
+    --c-border-strong: #45454f;
+
+    --c-text: #ececf0;
+    --c-text-muted: #a2a2ad;
+    --c-text-faint: #74747f;
+
+    --c-accent: #5b9bff;
+    --c-accent-hover: #7cb0ff;
+    --c-accent-soft: #1c2c47;
+
+    --c-ok: #5cc98d;
+    --c-ok-bg: #16301f;
+    --c-due-soon: #e0aa4a;
+    --c-due-soon-bg: #33260e;
+    --c-overdue: #f0837c;
+    --c-overdue-bg: #3a1a19;
+    --c-unknown: #a7a7cc;
+    --c-unknown-bg: #24243a;
+
+    --c-danger: #f0837c;
+    --c-danger-hover: #f5a09a;
+    --c-danger-soft: #3a1a19;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.011em;
+}
+
+h1 {
+  font-size: 1.6rem;
+}
+h2 {
+  font-size: 1.2rem;
+}
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Numeric columns line up only if the digits are the same width. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

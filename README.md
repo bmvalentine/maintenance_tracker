@@ -6,14 +6,14 @@ A local-first app for tracking maintenance history and upcoming service needs �
 
 Phase 1 is in progress. See [`docs/PHASE-1-SPEC.md`](docs/PHASE-1-SPEC.md) for the full requirements, data model, API surface, and UI plan — that document is the source of truth for what gets built.
 
-**Done:** data layer (models, migrations, seeded service types), session-based authentication, and the core API — assets and car details, maintenance history, and maintenance schedules with due-date computation and record auto-linking.
-**Next:** dashboard and spend report endpoints, JSON backup/restore and CSV export, then the React frontend.
+**Done:** data layer (models, migrations, seeded service types), session-based authentication, the core API (assets and car details, maintenance history, and schedules with due-date computation and record auto-linking), and the frontend foundation with a working login.
+**Next:** the remaining app screens, then the dashboard and spend report endpoints, JSON backup/restore, and CSV export.
 
 ## Phase 1 at a glance
 
 - **Scope:** Cars only (2015 Honda Pilot, 2026 Honda CR-V Hybrid), 2 shared users, runs entirely on a local network
 - **Backend:** Python + FastAPI (JSON API), SQLAlchemy 2.0, SQLite, Alembic migrations
-- **Frontend:** React SPA (Vite + TypeScript) — not started yet
+- **Frontend:** React SPA (Vite + TypeScript, CSS modules)
 - **Core features:** Maintenance history logging with cost and warranty/recall coverage tracking, meter/time-based maintenance schedules with due/overdue indicators, out-of-pocket spend reporting, full JSON backup/restore, CSV export
 
 ## Repository layout
@@ -21,7 +21,7 @@ Phase 1 is in progress. See [`docs/PHASE-1-SPEC.md`](docs/PHASE-1-SPEC.md) for t
 ```
 docs/          Specifications and planning documents
 backend/       FastAPI application, SQLAlchemy models, Alembic migrations, tests
-frontend/      React SPA (not started yet)
+frontend/      React SPA: Vite, TypeScript, CSS modules
 data/          Runtime state: SQLite file, backup snapshots, session key (gitignored)
 ```
 
@@ -72,6 +72,25 @@ These follow from the spec but are easy to trip over:
 - **Records link themselves to schedules** by asset and service type. Pinning a specific
   record by hand (`last_performed_record_id`) opts that schedule out of auto-linking;
   setting it back to `null` opts it in again.
+
+### Running the frontend
+
+In a second terminal, from the repository root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The app is at http://localhost:5173. Vite proxies `/api` to the backend on port
+8000, which keeps the SPA same-origin with the API so the session cookie behaves
+in development exactly as it will in the built app.
+
+```bash
+npm run build    # type-check and produce dist/
+npm run lint
+```
 
 ### Other CLI commands
 
