@@ -22,8 +22,11 @@ build/
 .env.*
 !.env.example
 
-# Database
+# Runtime data: SQLite file, WAL sidecars, generated session key, backup snapshots
+data/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 

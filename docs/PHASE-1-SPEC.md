@@ -1,7 +1,7 @@
 # Maintenance Tracker — Phase 1 Specification
 
 **Status:** Finalized — ready for implementation kickoff
-**Last updated:** 2026-07-28
+**Last updated:** 2026-07-29
 
 This document is the single source of truth for Phase 1 implementation. It supersedes any prior chat discussion. All open items have been resolved (see §11 for a decisions log).
 
@@ -24,7 +24,7 @@ Track maintenance history and upcoming service needs, starting with two personal
 - Maintenance history log (service records) with cost and coverage tracking
 - Maintenance schedules with mileage- and/or time-based due dates
 - Dashboard showing overdue / due-soon items across both cars
-- Odometer tracking (updated via service records or standalone update)
+- Meter tracking — odometer for cars (updated via service records or standalone update)
 - Simple report: total out-of-pocket cost per car
 - Full backup/restore via JSON export/import
 - CSV export of maintenance history
@@ -91,9 +91,13 @@ Generalized entity; Phase 1 only creates `type = "car"`, but schema supports fut
 | name | string | user-friendly label, e.g. "Barry's CR-V" |
 | active | bool | soft-archive instead of delete |
 | notes | text | optional |
+| current_meter_reading | int | nullable; generic meter value — odometer miles for a car, run-hours for a future generator. Updated by service records or manually |
+| meter_unit | enum | nullable; `miles` in Phase 1. `NULL` means the asset has no meter at all (e.g. a purely time-serviced appliance) |
 | created_at / updated_at | datetime | |
 
-Car-specific fields (Phase 1; stored either as dedicated columns or a `car_details` sub-table):
+`current_meter_reading` and `meter_unit` live on `Asset` rather than in the car sub-table because the dashboard and every due-date computation need them for *any* asset type. Keeping them generic here is what makes §4.6 work.
+
+Car-specific fields are stored in a dedicated `car_details` sub-table keyed 1:1 by `asset_id`. Future asset types add their own sibling detail tables rather than accumulating nullable columns on `Asset`:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -102,9 +106,8 @@ Car-specific fields (Phase 1; stored either as dedicated columns or a `car_detai
 | model | string | |
 | vin | string | optional, unique if provided |
 | license_plate | string | optional |
-| current_odometer | int | miles; updated by service records or manually |
 | purchase_date | date | optional |
-| purchase_odometer | int | optional, baseline |
+| purchase_odometer | int | optional, baseline. Deliberately keeps car vocabulary — it lives in the car-specific table |
 
 **Seed data (Phase 1 cars):**
 
@@ -115,7 +118,7 @@ Car-specific fields (Phase 1; stored either as dedicated columns or a `car_detai
 
 VIN, license plate, current odometer, and purchase details to be entered by the user through the "Add car" UI rather than hard-coded — the table above is for planning/seeding context only.
 
-**Units:** Miles and USD. Confirmed for Phase 1 — no unit-switching UI.
+**Units:** Miles and USD. Confirmed for Phase 1 — no unit-switching UI. `Asset.meter_unit` is set to `miles` when a car is created and is never exposed for editing; it exists so that a later asset type measured in something other than miles doesn't require a schema migration.
 
 ### 4.4 `MaintenanceRecord` (history)
 
@@ -124,8 +127,8 @@ VIN, license plate, current odometer, and purchase details to be entered by the 
 | id | int/UUID | primary key |
 | asset_id | FK → Asset | |
 | service_date | date | required |
-| odometer | int | required for cars; updates `Asset.current_odometer` if newer |
-| service_type | enum/string | oil change, tire rotation, brake service, inspection, recall, other, etc. — user-extensible list |
+| meter_reading | int | required for cars (odometer miles); raises `Asset.current_meter_reading` if higher than the current value, never lowers it |
+| service_type_id | FK → ServiceType | oil change, tire rotation, brake service, inspection, etc. — see §4.7 |
 | provider | string | "DIY", shop/dealer name |
 | coverage_type | enum | see below; required |
 | total_cost | decimal | required; `0.00` valid (e.g. warranty/recall) |
@@ -154,32 +157,60 @@ VIN, license plate, current odometer, and purchase details to be entered by the 
 |---|---|---|
 | id | int/UUID | primary key |
 | asset_id | FK → Asset | |
-| service_type | string | matches `MaintenanceRecord.service_type` vocabulary |
-| interval_miles | int | nullable — mileage-based interval |
+| service_type_id | FK → ServiceType | same vocabulary as `MaintenanceRecord` (§4.7) |
+| interval_meter | int | nullable — meter-based interval (miles, for cars) |
 | interval_days | int | nullable — time-based interval |
-| due_rule | enum | `whichever_first`, `miles_only`, `time_only` |
+| due_rule | enum | `whichever_first`, `meter_only`, `time_only` |
 | last_performed_record_id | FK → MaintenanceRecord | nullable; last matching history entry |
-| last_performed_date / last_performed_odometer | override fields | used if no linked record (e.g. seeded from memory) |
+| last_performed_date / last_performed_meter_reading | override fields | used if no linked record (e.g. seeded from memory) |
 | active | bool | |
 
-**Computed (not stored):** `next_due_odometer`, `next_due_date`, `status` (`ok` / `due_soon` / `overdue`) — derived at read time from interval + last performed.
+**Computed (not stored):** `next_due_meter_reading`, `next_due_date`, `status` (`ok` / `due_soon` / `overdue` / `unknown`) — derived at read time from interval + last performed.
+
+`unknown` was added during implementation. A schedule seeded on car creation has no linked record and no override values, so there is nothing to compute a due point from. Reporting it as `ok` would hide it, and `overdue` or `due_soon` would invent urgency from missing data. `unknown` renders as a neutral "needs baseline" prompt to enter a last-performed date/reading or log the first service.
 
 **Pre-seeded templates on car creation** *(default: yes, editable/removable per car)*:
 
-- Engine oil & filter
-- Tire rotation
-- Brake fluid
-- Coolant
-- Air filter (engine + cabin)
-- State inspection / registration renewal (time-only)
+| Template | interval_meter | interval_days | due_rule |
+|---|---|---|---|
+| Engine oil & filter | 7,500 | 365 | whichever_first |
+| Tire rotation | 7,500 | — | meter_only |
+| Brake fluid | — | 1,095 (3y) | time_only |
+| Coolant | 100,000 | 3,650 (10y) | whichever_first |
+| Engine air filter | 30,000 | 1,095 (3y) | whichever_first |
+| Cabin air filter | 15,000 | 365 | whichever_first |
+| State inspection / registration renewal | — | 365 | time_only |
 
-**"Due soon" threshold:** Confirmed at within 500 miles or 30 days of due date (not user-configurable in Phase 1).
+Seven templates, not the six listed originally: "Air filter (engine + cabin)" is split into separate engine and cabin entries because their intervals differ by 2x and combining them would force one of the two to be wrong. Every value here is a starting default and is editable or removable per car at creation time.
 
-**Auto-linking:** Confirmed — saving a `MaintenanceRecord` auto-matches and updates the corresponding schedule's "last performed" by `asset_id` + `service_type`, with a manual override/link option in the UI for edge cases (e.g. mismatched service type naming).
+**"Due soon" threshold:** Confirmed at within 500 meter units (miles, for cars) or 30 days of due date (not user-configurable in Phase 1).
+
+**Auto-linking:** Confirmed — saving a `MaintenanceRecord` auto-matches and updates the corresponding schedule's "last performed" by `asset_id` + `service_type_id`, with a manual override/link option in the UI for edge cases. A partial unique index on (`asset_id`, `service_type_id`) `WHERE active` guarantees at most one candidate schedule per record, so the match never has a tie to break. Deleting a linked record clears the schedule's `last_performed_record_id` and re-links to the next most recent matching record, if any.
 
 ### 4.6 Extensibility note (for future asset types)
 
-`Asset.type` and the car-specific detail fields are the only car-specific parts of the schema. `MaintenanceRecord` and `MaintenanceSchedule` reference `asset_id` generically and use `odometer` as a numeric "meter" value — future asset types (e.g. generator run-hours) can reuse the same tables by treating `odometer` as a generic meter reading, or by adding a nullable `meter_value` column if a rename is cleaner. No Phase 1 schema decision should block this.
+`Asset.type` and the `car_details` sub-table are the only car-specific parts of the schema. `MaintenanceRecord` and `MaintenanceSchedule` reference `asset_id` generically and use `meter_reading` / `interval_meter` as unit-agnostic numeric values, with `Asset.meter_unit` naming the unit they are expressed in.
+
+A future generator tracked in run-hours, or a 3D printer tracked in print-hours, reuses these tables unchanged: it needs only a new `AssetType` value, a new `MeterUnit` value, and its own detail sub-table. Assets serviced purely on a time basis, with no meter at all, leave `current_meter_reading` and `meter_unit` NULL.
+
+This generic naming was adopted during Phase 1 implementation rather than deferred, since renaming later would have meant coordinating changes across the schema, the API, the frontend types, and the backup format at once.
+
+### 4.7 `ServiceType`
+
+§4.4 originally described `service_type` as an "enum/string, user-extensible list" and §4.5 as a plain string. Implemented instead as a lookup table referenced by FK from both `MaintenanceRecord` and `MaintenanceSchedule`.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | int | primary key |
+| key | string | unique slug, e.g. `engine_oil_and_filter` |
+| label | string | display text, e.g. "Engine Oil & Filter" |
+| is_builtin | bool | seeded by the app vs added by a user |
+| active | bool | soft-hide from pickers without breaking history |
+| sort_order | int | display ordering |
+
+**Why a table rather than a string:** the §4.5 auto-linking rule matches a saved record to a schedule on `asset_id` + service type. With a free string that match depends on spelling, casing, and whitespace agreeing exactly; with an FK it is integer equality. It also makes "user-extensible" a real feature — a user-added type is a row, editable and renamable — rather than uncontrolled free text.
+
+The design rule in §4.4 is unchanged: service type (what was done) and coverage type (who paid) remain independent.
 
 ---
 
@@ -190,15 +221,15 @@ VIN, license plate, current odometer, and purchase details to be entered by the 
 For a schedule with `due_rule = whichever_first`:
 
 ```
-next_due_odometer = last_performed_odometer + interval_miles   (if interval_miles set)
-next_due_date     = last_performed_date + interval_days        (if interval_days set)
+next_due_meter_reading = last_performed_meter_reading + interval_meter  (if interval_meter set)
+next_due_date          = last_performed_date + interval_days            (if interval_days set)
 
-status = overdue   if current_odometer >= next_due_odometer OR today >= next_due_date
+status = overdue   if current_meter_reading >= next_due_meter_reading OR today >= next_due_date
        = due_soon  if within threshold of either
        = ok        otherwise
 ```
 
-Mileage-only or time-only schedules use just the relevant half of this logic.
+Meter-only or time-only schedules use just the relevant half of this logic.
 
 ### 5.2 Reporting (Phase 1)
 
@@ -215,6 +246,8 @@ Calculation: `SUM(total_cost) WHERE coverage_type = 'out_of_pocket' AND service_
 
 FastAPI, REST-ish, JSON. Illustrative — final route naming decided at implementation time.
 
+**Conventions settled at implementation time:** all routes are served under an `/api` prefix, so the SPA can be served from the same origin without path collisions. All timestamps are serialized as UTC with an explicit `Z` suffix; SQLite stores no offset, and naive timestamps would be read as local time by the browser.
+
 ```
 POST   /auth/login
 POST   /auth/logout
@@ -225,6 +258,7 @@ POST   /assets
 GET    /assets/{id}
 PATCH  /assets/{id}
 DELETE /assets/{id}          (soft delete / archive)
+POST   /assets/{id}/meter-reading (standalone meter update, no service record)
 
 GET    /assets/{id}/records
 POST   /assets/{id}/records
@@ -264,8 +298,12 @@ GET    /export/csv/records        (CSV of maintenance history)
 
 | Format | Purpose | Contents |
 |---|---|---|
-| **JSON** | Full backup & restore, environment migration | Users (minus password hashes, or re-hashed on import — decide at build time), assets, records, schedules — full fidelity |
+| **JSON** | Full backup & restore, environment migration | Users **including** password hashes, assets, car details, service types, records, schedules — full fidelity |
 | **CSV** | Human-readable, spreadsheet analysis | Maintenance records (one row per service event); not used for restore |
+
+**Password hashes in the backup:** Resolved — included. A restore is meant to be a genuine disaster-recovery restore, and excluding hashes would leave both users locked out until someone ran a CLI reset. The hashes are argon2 and the file never leaves the local machine. This does mean a backup file is sensitive and should be treated like the database itself.
+
+**Field naming in exports:** The JSON backup uses the real schema field names (`current_meter_reading`, `meter_reading`, `interval_meter`) since it is machine-facing and round-trips through import. CSV is human-facing and uses friendly column headers instead — a car's meter column is labeled `Odometer (mi)`.
 
 **Import behavior:** JSON import is a **full restore** (replace current data) in Phase 1 — no partial/merge import. This keeps the logic simple and matches the stated use case (disaster recovery / rehosting).
 
@@ -279,12 +317,17 @@ GET    /export/csv/records        (CSV of maintenance history)
 |---|---|
 | Backend | Python, FastAPI |
 | Database | SQLite (single file, easy to back up by copying) |
-| ORM | SQLAlchemy (or SQLModel, pairs well with FastAPI + Pydantic) — decide at kickoff |
-| Auth | Session-based login (e.g. signed cookie) — simplest for 2 local users; no OAuth needed |
-| Frontend | React SPA, calling the FastAPI backend as a JSON API |
+| ORM | SQLAlchemy 2.0 (declarative, `Mapped[]` style) with separate Pydantic v2 schemas — resolved at kickoff |
+| Migrations | Alembic, from the first commit |
+| Auth | Session-based login (signed cookie via Starlette `SessionMiddleware`); password hashing with `argon2-cffi` |
+| Frontend | React SPA (Vite + TypeScript, CSS modules), calling the FastAPI backend as a JSON API |
 | Hosting (Phase 1) | Local process (`uvicorn` for the API; SPA served as a static build or via a lightweight dev server), accessed via `localhost` or LAN IP |
 
 **Frontend decision:** React SPA. Chosen for a nicer dashboard UX and because it carries forward more directly toward a future mobile-friendly / iOS-facing web view. The FastAPI backend is a pure JSON API with no server-rendered pages, keeping a clean API/UI boundary for later cloud hosting.
+
+**ORM decision:** SQLAlchemy 2.0 over SQLModel. SQLModel's single-class-for-table-and-schema model works against two things Phase 1 needs a lot of: read responses carrying computed fields that don't exist as columns (`next_due_meter_reading`, `status`), and PATCH bodies where every field is optional but the column isn't nullable. Separate Pydantic v2 schemas keep those clean. SQLAlchemy 2.0 also has settled Python 3.14 support.
+
+**Password hashing:** `argon2-cffi` directly, not `passlib`. Python 3.13 removed the stdlib `crypt` module that `passlib` imports, so it is not usable on the 3.14 runtime this targets.
 
 **Platform scope:** Confirmed OS-agnostic Python setup (works on macOS now; portable to Linux/cloud later), no macOS-specific tooling or paths.
 
@@ -313,6 +356,19 @@ All Phase 1 open items have been resolved:
 8. **Import safety:** Confirmation step required + automatic pre-import backup snapshot
 9. **Frontend:** React SPA (not server-rendered)
 10. **Platform scope:** OS-agnostic Python setup
+
+Added during implementation kickoff (2026-07-29):
+
+11. **Meter naming:** Odometer-specific field names generalized to meter vocabulary — `Asset.current_meter_reading`, `MaintenanceRecord.meter_reading`, `MaintenanceSchedule.interval_meter` and `last_performed_meter_reading`, computed `next_due_meter_reading`, and the `DueRule.meter_only` enum value. `CarDetails.purchase_odometer` intentionally keeps car vocabulary. UI copy (§7) and CSV headers still read "odometer" for cars.
+12. **Meter unit:** `Asset.meter_unit` added as a nullable enum (`miles` only in Phase 1, no UI to change it). Free to add now; avoids a migration when a non-mile asset type arrives.
+13. **Car detail storage:** §4.3 previously allowed either dedicated columns or a sub-table. Fixed on the `car_details` sub-table, so future asset types add sibling tables instead of piling nullable columns onto `Asset`.
+14. **Meter roll-up rule:** A service record raises `Asset.current_meter_reading` only when its `meter_reading` is higher than the stored value; it never lowers it. This keeps a back-dated record entry from rolling the odometer backwards.
+15. **ORM:** SQLAlchemy 2.0 declarative with separate Pydantic v2 schemas, plus Alembic from the first commit (§9).
+16. **Service types:** Lookup table with FKs rather than an enum or free string (§4.7).
+17. **Schedule status:** Fourth value `unknown` added for schedules with no baseline (§4.5).
+18. **Template schedules:** Seven templates with concrete default intervals; engine and cabin air filters split into separate entries (§4.5).
+19. **Backup contents:** JSON backup includes argon2 password hashes so a restore is immediately usable (§8).
+20. **Frontend tooling:** Vite + React + TypeScript with CSS modules; no UI component framework (§9).
 
 ---
 

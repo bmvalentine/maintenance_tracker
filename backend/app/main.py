@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, FastAPI
+from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
+
+from app.api.routes import auth
+from app.config import Settings, get_settings
+
+API_PREFIX = "/api"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    settings.ensure_directories()
+
+    app = FastAPI(
+        title="Maintenance Tracker API",
+        version="0.1.0",
+        description="Phase 1 JSON API. See docs/PHASE-1-SPEC.md.",
+    )
+
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.resolved_secret_key(),
+        session_cookie=settings.session_cookie,
+        max_age=settings.session_max_age,
+        same_site="lax",
+        # Phase 1 runs over plain HTTP on localhost/LAN (§3). Marking the cookie
+        # secure here would stop it being sent at all.
+        https_only=False,
+    )
+
+    # The Vite dev proxy makes the SPA same-origin, so CORS is only load-bearing
+    # when the frontend is reached directly on :5173 over the LAN.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    api = APIRouter(prefix=API_PREFIX)
+    api.include_router(auth.router)
+
+    @api.get("/health", tags=["meta"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.include_router(api)
+    return app
+
+
+app = create_app()
