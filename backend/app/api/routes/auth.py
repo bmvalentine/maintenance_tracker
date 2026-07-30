@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request, status
+from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession
 from app.core.errors import Unauthorized
+from app.models import User
 from app.schemas.auth import (
     DisplayNameUpdate,
     LoginRequest,
@@ -35,6 +37,13 @@ def logout(request: Request) -> None:
 @router.get("/me", response_model=UserRead)
 def me(current_user: CurrentUser) -> UserRead:
     return UserRead.model_validate(current_user)
+
+
+@router.get("/users", response_model=list[UserRead])
+def list_users(current_user: CurrentUser, db: DbSession) -> list[UserRead]:
+    """The accounts sharing this install (§3: two fixed accounts, full sharing)."""
+    users = db.scalars(select(User).order_by(User.display_name))
+    return [UserRead.model_validate(user) for user in users]
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)

@@ -127,6 +127,26 @@ export interface Dashboard {
   assets: AssetDashboard[]
 }
 
+export interface AssetSpend {
+  asset: Asset
+  /** Exact decimal string, like every other money value. */
+  total: string
+  record_count: number
+}
+
+export interface SpendReport {
+  start_date: string | null
+  end_date: string | null
+  total: string
+  record_count: number
+  assets: AssetSpend[]
+}
+
+/** Counts of what a restore put back, keyed by table name. */
+export interface RestoreResult {
+  restored: Record<string, number>
+}
+
 export interface ScheduleTemplate {
   service_type_id: number
   service_type_key: string

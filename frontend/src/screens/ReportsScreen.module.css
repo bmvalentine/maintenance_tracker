@@ -1,0 +1,181 @@
+.controls {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+}
+
+.presets {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-right: auto;
+}
+
+.preset {
+  padding: 6px 12px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  font-size: 0.83rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.preset:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+.presetActive {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
+}
+
+.presetActive:hover {
+  color: #fff;
+}
+
+.dates {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dateLabel {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+
+.dateInput {
+  height: 34px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 0.85rem;
+}
+
+.dateInput:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.headline {
+  padding: var(--space-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-4);
+}
+
+.headlineLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--c-text-muted);
+}
+
+.headlineValue {
+  margin-top: var(--space-1, 4px);
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.headlineNote {
+  margin-top: 2px;
+  font-size: 0.87rem;
+  color: var(--c-text-muted);
+}
+
+.table {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto 132px;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+}
+
+.row + .row {
+  border-top: 1px solid var(--c-border);
+}
+
+.carName {
+  font-weight: 550;
+  font-size: 0.93rem;
+  color: var(--c-text);
+}
+
+.carName:hover {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+
+.carSub {
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+
+.count {
+  font-size: 0.82rem;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.amount {
+  text-align: right;
+  font-size: 1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.amountZero {
+  color: var(--c-text-faint);
+  font-weight: 500;
+}
+
+/* A proportional bar makes the split between cars readable at a glance. */
+.bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  opacity: 0.75;
+  min-width: 2px;
+}
+
+@media (max-width: 620px) {
+  .row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .count {
+    display: none;
+  }
+}

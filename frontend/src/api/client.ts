@@ -7,15 +7,27 @@ import type {
   MaintenanceSchedule,
   RecordFilters,
   RecordInput,
+  RestoreResult,
   ScheduleCompleteInput,
   ScheduleInput,
   ScheduleTemplate,
   ScheduleUpdateInput,
   ServiceType,
+  SpendReport,
   User,
 } from './types'
 
 const BASE = '/api'
+
+/**
+ * Downloads are plain links rather than fetch-plus-blob: the endpoints already
+ * set Content-Disposition, and the session cookie rides along on a same-origin
+ * navigation, so the browser does the whole job.
+ */
+export const DOWNLOAD_URLS = {
+  backup: `${BASE}/export/backup`,
+  recordsCsv: `${BASE}/export/csv/records`,
+} as const
 
 export class ApiError extends Error {
   readonly status: number
@@ -115,10 +127,23 @@ export const api = {
       request<void>('POST', '/auth/password', { current_password, new_password }),
     updateDisplayName: (display_name: string) =>
       request<User>('PATCH', '/auth/me', { display_name }),
+    users: () => request<User[]>('GET', '/auth/users'),
   },
 
   dashboard: {
     get: () => request<Dashboard>('GET', '/dashboard'),
+  },
+
+  reports: {
+    spend: (startDate?: string, endDate?: string) =>
+      request<SpendReport>('GET', '/reports/spend', undefined, {
+        start_date: startDate,
+        end_date: endDate,
+      }),
+  },
+
+  transfer: {
+    restore: (payload: unknown) => request<RestoreResult>('POST', '/import/backup', payload),
   },
 
   serviceTypes: {

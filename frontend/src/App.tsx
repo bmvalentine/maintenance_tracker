@@ -2,19 +2,15 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from '@/auth/AuthContext'
 import { AppLayout } from '@/components/AppLayout'
 import { RequireAuth } from '@/components/RequireAuth'
-import { EmptyState } from '@/components/ui/Feedback'
 import { AddCarScreen } from '@/screens/AddCarScreen'
 import { AssetDetailScreen } from '@/screens/AssetDetailScreen'
 import { DashboardScreen } from '@/screens/DashboardScreen'
 import { EditCarScreen } from '@/screens/EditCarScreen'
-import { RecordFormScreen } from '@/screens/RecordFormScreen'
-import { ScheduleFormScreen } from '@/screens/ScheduleFormScreen'
 import { LoginScreen } from '@/screens/LoginScreen'
-
-/** Screens still to be built in later milestones. */
-function Placeholder({ name }: { name: string }) {
-  return <EmptyState title={`${name} coming soon`} body="This screen has not been built yet." />
-}
+import { RecordFormScreen } from '@/screens/RecordFormScreen'
+import { ReportsScreen } from '@/screens/ReportsScreen'
+import { ScheduleFormScreen } from '@/screens/ScheduleFormScreen'
+import { SettingsScreen } from '@/screens/SettingsScreen'
 
 export default function App() {
   return (
@@ -48,8 +44,8 @@ export default function App() {
               path="assets/:assetId/schedules/:scheduleId/edit"
               element={<ScheduleFormScreen />}
             />
-            <Route path="reports" element={<Placeholder name="Reports" />} />
-            <Route path="settings" element={<Placeholder name="Settings" />} />
+            <Route path="reports" element={<ReportsScreen />} />
+            <Route path="settings" element={<SettingsScreen />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

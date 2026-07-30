@@ -295,9 +295,14 @@ GET    /dashboard                 (aggregated due/overdue across assets)
                                   per car: overall status, status counts, and the
                                   schedules needing attention, worst car first
 GET    /reports/spend             (out-of-pocket totals per car; optional ?start_date=&end_date=)
+                                  grand total plus per-car totals and record counts,
+                                  biggest spender first
+
+GET    /auth/users                (the accounts sharing this install)
 
 GET    /export/backup             (full JSON export)
-POST   /import/backup             (full JSON restore)
+POST   /import/backup             (full JSON restore; snapshots first, then clears
+                                  the caller's session)
 GET    /export/csv/records        (CSV of maintenance history)
 ```
 
