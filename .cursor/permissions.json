@@ -1,0 +1,31 @@
+// Commands the agent may run without asking, for this project only.
+//
+// Prefix matching: "npm" matches "npm run build" but not "npmx". Kept to the
+// build, test, lint, and migration tooling this project actually uses. Git is
+// limited to read-only inspection so that commits, pushes, and resets still
+// get a look from a human.
+{
+  "terminalAllowlist": [
+    "npm",
+    "npx vite",
+    "pytest",
+    "ruff",
+    "alembic",
+    "python -m app.cli",
+    "python3 -m app.cli",
+    "uv run",
+    "uv sync",
+    "git status",
+    "git diff",
+    "git log",
+    "git show",
+    "git branch",
+    "ls",
+    "rg"
+  ],
+  "autoRun": {
+    "block_instructions": [
+      "Anything that writes to or deletes data/maintenance.db should be approved first; it is the working database, not a fixture."
+    ]
+  }
+}
