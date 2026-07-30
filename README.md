@@ -25,7 +25,7 @@ out-of-pocket spend report, and JSON backup/restore plus CSV export.
 docs/          Specifications and planning documents
 backend/       FastAPI application, SQLAlchemy models, Alembic migrations, tests
 frontend/      React SPA: Vite, TypeScript, CSS modules
-scripts/       dev.sh (two-port development) and serve.sh (single-port build)
+scripts/       dev.sh (development), serve.sh (single-port build), newdb.sh (scratch database)
 data/          Runtime state: SQLite file, backup snapshots, session key (gitignored)
 ```
 
@@ -131,7 +131,36 @@ makes the single-port mode work. If it doesn't exist, the backend just serves th
 All settings are optional and read from `MT_`-prefixed environment variables or
 `backend/.env`. See [`backend/.env.example`](backend/.env.example) for the full list.
 By default everything mutable lives in `data/` at the repository root, so relocating
-or backing up the app is a matter of copying that directory.
+or backing up the app is a matter of copying that directory. A real environment
+variable beats a value in `.env`, so `.env` can hold your usual setup while a one-off
+export overrides it.
+
+## Experimenting without risking your real data
+
+`MT_DATA_DIR` relocates the database, the backup snapshots, and the session key
+together, giving you a completely separate install. Alembic reads the same setting, so
+migrations follow it rather than drifting onto the wrong file.
+
+```bash
+./scripts/newdb.sh                 # bootstrap a scratch database in data-dev/
+cd backend && MT_DATA_DIR="$PWD/../data-dev" .venv/bin/python -m app.cli create-user barry --display-name "Barry"
+MT_DATA_DIR="$PWD/data-dev" ./scripts/dev.sh
+```
+
+To experiment against realistic data rather than an empty database, export a JSON
+backup from **Settings** in the running app and restore it into the scratch one.
+
+**Both the API and the CLI print which database they opened**, because the default is
+the real one — forgetting the variable in a terminal is the way an experiment ends up
+on live data:
+
+```
+Database: /path/to/Maintenance_Tracker/data/maintenance.db  (default)
+Database: /path/to/Maintenance_Tracker/data-dev/maintenance.db  (MT_DATA_DIR override)
+```
+
+The CLI writes that line to stderr, so piping something like `list-users` still gets
+just the users. `data-*/` is gitignored, and `newdb.sh` refuses to target `data/`.
 
 ## Backup and restore
 

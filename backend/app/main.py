@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
@@ -31,10 +34,18 @@ def create_app(
     settings = settings or get_settings()
     settings.ensure_directories()
 
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Logged through uvicorn's own logger so it lands in the server's output
+        # rather than needing separate logging config, and stays quiet in tests.
+        logging.getLogger("uvicorn.error").info("Database: %s", settings.database_label())
+        yield
+
     app = FastAPI(
         title="Maintenance Tracker API",
         version="0.1.0",
         description="Phase 1 JSON API. See docs/PHASE-1-SPEC.md.",
+        lifespan=lifespan,
     )
 
     app.add_middleware(

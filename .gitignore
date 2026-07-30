@@ -22,8 +22,10 @@ build/
 .env.*
 !.env.example
 
-# Runtime data: SQLite file, WAL sidecars, generated session key, backup snapshots
+# Runtime data: SQLite file, WAL sidecars, generated session key, backup snapshots.
+# data-*/ covers scratch copies made by scripts/newdb.sh.
 data/
+data-*/
 *.db
 *.db-wal
 *.db-shm

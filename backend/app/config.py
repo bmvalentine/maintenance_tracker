@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/config.py -> backend/app -> backend -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DATA_DIR = REPO_ROOT / "data"
 
 
 class Settings(BaseSettings):
@@ -17,7 +18,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="MT_", env_file=".env", extra="ignore")
 
     # §10 portability: everything mutable lives under one relocatable directory.
-    data_dir: Path = REPO_ROOT / "data"
+    # Pointing this elsewhere gives a completely separate install — database,
+    # backups, and session key — which is how a scratch copy is kept apart from
+    # the real one.
+    data_dir: Path = DEFAULT_DATA_DIR
     database_url: str | None = None
     secret_key: str | None = None
 
@@ -66,6 +70,25 @@ class Settings(BaseSettings):
         key_file.write_text(key, encoding="utf-8")
         key_file.chmod(0o600)
         return key
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def is_default_data_dir(self) -> bool:
+        return self.data_dir.resolve() == DEFAULT_DATA_DIR.resolve()
+
+    def database_label(self) -> str:
+        """One line naming the database in use, for startup and CLI output.
+
+        The default is the real one, so forgetting to point MT_DATA_DIR at a
+        scratch copy silently lands an experiment on live data. Saying which
+        file is open makes that answerable at a glance instead of afterwards.
+        """
+        if self.database_url:
+            return f"{self.database_url}  (MT_DATABASE_URL)"
+
+        where = "default" if self.is_default_data_dir else "MT_DATA_DIR override"
+        # Resolved, so a path given as backend/../data-dev reads as data-dev.
+        return f"{self.db_path.resolve()}  ({where})"
 
     def ensure_directories(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)

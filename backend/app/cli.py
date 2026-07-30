@@ -117,6 +117,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    # Every one of these commands writes to the database, and the default is the
+    # real one. Announce the target first, on stderr so piping `list-users`
+    # somewhere still gets just the users. See Settings.database_label.
+    print(f"Database: {get_settings().database_label()}", file=sys.stderr)
+
     return int(args.func(args))
 
 
