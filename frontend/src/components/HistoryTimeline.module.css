@@ -1,0 +1,102 @@
+.list {
+  padding: var(--space-2) 0;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-3) var(--space-4);
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--c-border);
+}
+
+.date {
+  font-size: 0.82rem;
+  color: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.main {
+  min-width: 0;
+}
+
+.service {
+  font-weight: 550;
+  font-size: 0.92rem;
+}
+
+.meta {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+
+.notes {
+  margin-top: var(--space-2);
+  font-size: 0.83rem;
+  color: var(--c-text-muted);
+  white-space: pre-wrap;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--c-border);
+}
+
+.right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.cost {
+  font-weight: 600;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Someone else paid, so the number is not part of what this car has cost us. */
+.costMuted {
+  color: var(--c-text-faint);
+  font-weight: 500;
+}
+
+.costStruck {
+  text-decoration: line-through;
+}
+
+.coverage {
+  font-size: 0.73rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-faint);
+}
+
+.edit {
+  font-size: 0.78rem;
+  color: var(--c-text-faint);
+}
+
+.entry:hover .edit {
+  color: var(--c-accent);
+}
+
+.footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--c-border);
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .entry {
+    grid-template-columns: 1fr auto;
+  }
+
+  .date {
+    grid-column: 1 / -1;
+  }
+}

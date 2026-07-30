@@ -3,6 +3,12 @@ import { AuthProvider } from '@/auth/AuthContext'
 import { AppLayout } from '@/components/AppLayout'
 import { RequireAuth } from '@/components/RequireAuth'
 import { EmptyState } from '@/components/ui/Feedback'
+import { AddCarScreen } from '@/screens/AddCarScreen'
+import { AssetDetailScreen } from '@/screens/AssetDetailScreen'
+import { DashboardScreen } from '@/screens/DashboardScreen'
+import { EditCarScreen } from '@/screens/EditCarScreen'
+import { RecordFormScreen } from '@/screens/RecordFormScreen'
+import { ScheduleFormScreen } from '@/screens/ScheduleFormScreen'
 import { LoginScreen } from '@/screens/LoginScreen'
 
 /** Screens still to be built in later milestones. */
@@ -24,9 +30,24 @@ export default function App() {
               </RequireAuth>
             }
           >
-            <Route index element={<Placeholder name="Dashboard" />} />
-            <Route path="assets/new" element={<Placeholder name="Add car" />} />
-            <Route path="assets/:assetId" element={<Placeholder name="Car detail" />} />
+            <Route index element={<DashboardScreen />} />
+            <Route path="assets/new" element={<AddCarScreen />} />
+            <Route path="assets/:assetId" element={<AssetDetailScreen />} />
+            <Route path="assets/:assetId/edit" element={<EditCarScreen />} />
+            <Route path="assets/:assetId/records/new" element={<RecordFormScreen />} />
+            <Route
+              path="assets/:assetId/records/:recordId/edit"
+              element={<RecordFormScreen />}
+            />
+            <Route
+              path="assets/:assetId/schedules/:scheduleId/complete"
+              element={<RecordFormScreen />}
+            />
+            <Route path="assets/:assetId/schedules/new" element={<ScheduleFormScreen />} />
+            <Route
+              path="assets/:assetId/schedules/:scheduleId/edit"
+              element={<ScheduleFormScreen />}
+            />
             <Route path="reports" element={<Placeholder name="Reports" />} />
             <Route path="settings" element={<Placeholder name="Settings" />} />
           </Route>

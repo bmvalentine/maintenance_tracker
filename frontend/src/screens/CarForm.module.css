@@ -1,0 +1,79 @@
+/* Chrome shared by the add-car and edit-car forms. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 760px;
+}
+
+.section {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.sectionHead {
+  margin-bottom: var(--space-4);
+}
+
+.sectionHead h2 {
+  font-size: 1rem;
+}
+
+.sectionNote {
+  margin-top: 4px;
+  font-size: 0.87rem;
+  color: var(--c-text-muted);
+}
+
+.footer {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.footerNote {
+  margin-right: auto;
+  font-size: 0.85rem;
+  color: var(--c-text-muted);
+}
+
+.dangerZone {
+  margin-top: var(--space-5);
+  max-width: 760px;
+}
+
+.dangerZone h2 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.dangerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.dangerText {
+  font-size: 0.87rem;
+  color: var(--c-text-muted);
+}
+
+.dangerAction {
+  margin-left: auto;
+  flex: none;
+}
+
+@media (max-width: 620px) {
+  .dangerRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dangerAction {
+    margin-left: 0;
+  }
+}

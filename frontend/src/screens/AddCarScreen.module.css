@@ -1,0 +1,91 @@
+/* Only the editable template rows; the form chrome lives in CarForm.module.css. */
+
+.schedules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.schedule {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface-sunken);
+}
+
+.scheduleOff {
+  opacity: 0.5;
+}
+
+.scheduleMain {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.checkbox {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+}
+
+.scheduleLabel {
+  font-weight: 550;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.scheduleInterval {
+  font-size: 0.82rem;
+  color: var(--c-text-muted);
+}
+
+.intervals {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.intervalInput {
+  width: 104px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.intervalInput:disabled {
+  background: var(--c-surface-sunken);
+  color: var(--c-text-faint);
+}
+
+.intervalInput:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.unit {
+  font-size: 0.8rem;
+  color: var(--c-text-faint);
+}
+
+@media (max-width: 620px) {
+  .schedule {
+    grid-template-columns: 1fr;
+  }
+
+  .intervals {
+    padding-left: 29px;
+  }
+}

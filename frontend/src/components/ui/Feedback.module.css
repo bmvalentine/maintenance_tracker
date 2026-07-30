@@ -1,9 +1,27 @@
 .alert {
   display: flex;
+  align-items: baseline;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
   font-size: 0.88rem;
+}
+
+.alertBody {
+  min-width: 0;
+}
+
+.retry {
+  margin-left: auto;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .alertError {

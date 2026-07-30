@@ -1,0 +1,203 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.panel + .panel {
+  margin-top: var(--space-4);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.panelHead h2 {
+  font-size: 1rem;
+}
+
+.panelActions {
+  margin-left: auto;
+}
+
+.meterCard {
+  padding: var(--space-4);
+}
+
+.meterValue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.meterNumber {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.meterUnit {
+  color: var(--c-text-muted);
+  font-size: 0.9rem;
+}
+
+.meterLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--c-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+}
+
+.meterForm {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.meterInput {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.meterInput:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.specs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4);
+  font-size: 0.88rem;
+}
+
+.specKey {
+  color: var(--c-text-muted);
+}
+
+.specValue {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.scheduleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.scheduleRow + .scheduleRow {
+  border-top: 1px solid var(--c-border);
+}
+
+.scheduleName {
+  font-weight: 550;
+  font-size: 0.92rem;
+  color: var(--c-text);
+}
+
+.scheduleName:hover {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+
+.scheduleMeta {
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+
+.scheduleRight {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: right;
+}
+
+.scheduleDue {
+  font-size: 0.82rem;
+  color: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.markDone {
+  font-size: 0.8rem;
+  color: var(--c-text-faint);
+  white-space: nowrap;
+}
+
+.scheduleRow:hover .markDone {
+  color: var(--c-accent);
+}
+
+.historyFooter {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--c-border);
+  text-align: center;
+}
+
+.archivedBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-surface-sunken);
+  color: var(--c-text-muted);
+  font-size: 0.88rem;
+}
+
+.archivedBanner button {
+  margin-left: auto;
+}
+
+.archived {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--c-surface-sunken);
+  border: 1px solid var(--c-border-strong);
+  color: var(--c-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}

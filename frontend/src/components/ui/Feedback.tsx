@@ -3,16 +3,28 @@ import styles from './Feedback.module.css'
 
 export function Alert({
   tone = 'error',
+  onRetry,
   children,
 }: {
   tone?: 'error' | 'info' | 'success'
+  onRetry?: () => void
   children: ReactNode
 }) {
   const toneClass =
-    tone === 'error' ? styles.alertError : tone === 'success' ? styles.alertSuccess : styles.alertInfo
+    tone === 'error'
+      ? styles.alertError
+      : tone === 'success'
+        ? styles.alertSuccess
+        : styles.alertInfo
+
   return (
     <div className={`${styles.alert} ${toneClass}`} role={tone === 'error' ? 'alert' : 'status'}>
-      {children}
+      <span className={styles.alertBody}>{children}</span>
+      {onRetry && (
+        <button type="button" className={styles.retry} onClick={onRetry}>
+          Try again
+        </button>
+      )}
     </div>
   )
 }
