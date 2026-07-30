@@ -53,7 +53,9 @@ def user(db: Session) -> User:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(create_app()) as test_client:
+    # API only. Otherwise these tests would behave differently depending on
+    # whether frontend/dist happens to have been built.
+    with TestClient(create_app(frontend_dist=None)) as test_client:
         yield test_client
 
 

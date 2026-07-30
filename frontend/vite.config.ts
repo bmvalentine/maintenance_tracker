@@ -7,6 +7,12 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  build: {
+    // Not the default "assets": when the backend serves this build from one
+    // port, /assets/* is already a client route (a car's detail page), and the
+    // bundle directory would shadow it.
+    assetsDir: 'static',
+  },
   server: {
     port: 5173,
     // Proxying keeps the SPA same-origin with the API in development, so the

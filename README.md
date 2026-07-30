@@ -4,10 +4,13 @@ A local-first app for tracking maintenance history and upcoming service needs �
 
 ## Status
 
-Phase 1 is in progress. See [`docs/PHASE-1-SPEC.md`](docs/PHASE-1-SPEC.md) for the full requirements, data model, API surface, and UI plan — that document is the source of truth for what gets built.
+**Phase 1 is complete.** Every screen and endpoint in the spec is built and tested. See
+[`docs/PHASE-1-SPEC.md`](docs/PHASE-1-SPEC.md) for the full requirements, data model, API
+surface, and UI plan — that document is the source of truth for what got built.
 
-**Done:** data layer (models, migrations, seeded service types), session-based authentication, the core API (assets and car details, maintenance history, and schedules with due-date computation and record auto-linking), and the frontend foundation with a working login.
-**Next:** the remaining app screens, then the dashboard and spend report endpoints, JSON backup/restore, and CSV export.
+That covers the data layer and migrations, session authentication, cars and their service
+history, schedules with computed due dates and record auto-linking, the dashboard, the
+out-of-pocket spend report, and JSON backup/restore plus CSV export.
 
 ## Phase 1 at a glance
 
@@ -22,12 +25,13 @@ Phase 1 is in progress. See [`docs/PHASE-1-SPEC.md`](docs/PHASE-1-SPEC.md) for t
 docs/          Specifications and planning documents
 backend/       FastAPI application, SQLAlchemy models, Alembic migrations, tests
 frontend/      React SPA: Vite, TypeScript, CSS modules
+scripts/       dev.sh (two-port development) and serve.sh (single-port build)
 data/          Runtime state: SQLite file, backup snapshots, session key (gitignored)
 ```
 
 ## Getting started
 
-Requires Python 3.12+ (developed on 3.14). From the repository root:
+Requires Python 3.12+ (developed on 3.14) and Node 20+. From the repository root:
 
 ```bash
 cd backend
@@ -49,14 +53,33 @@ Create the two accounts. Omitting `--password` prompts for it, which keeps it ou
 .venv/bin/python -m app.cli create-user brandy --display-name "Brandy Valentine"
 ```
 
-Run the API:
+## Running it
+
+Two ways, depending on whether you're using the app or working on it.
+
+### Just use it
 
 ```bash
-.venv/bin/uvicorn app.main:app --reload --port 8000
+./scripts/serve.sh
 ```
 
-Interactive API docs are at http://127.0.0.1:8000/docs. To reach the API from another
-device on your home network, add `--host 0.0.0.0`.
+Builds the frontend and serves the whole app from **http://127.0.0.1:8000** — the API
+serves the compiled SPA itself, so there's one port, no proxy, and no CORS. Add
+`--host 0.0.0.0` to reach it from another device on your home network, or set `MT_PORT`
+to use a different port.
+
+### Work on it
+
+```bash
+./scripts/dev.sh
+```
+
+Runs the API on :8000 with auto-reload and Vite on :5173 with hot module reload. Use
+**http://localhost:5173**; Vite proxies `/api` through to the backend, which keeps the SPA
+same-origin with the API so the session cookie behaves exactly as it will in the built
+app. Ctrl-C stops both.
+
+Either way, interactive API docs are at `/docs` on the backend's port.
 
 ### A few API behaviours worth knowing
 
@@ -73,24 +96,19 @@ These follow from the spec but are easy to trip over:
   record by hand (`last_performed_record_id`) opts that schedule out of auto-linking;
   setting it back to `null` opts it in again.
 
-### Running the frontend
+### Running the pieces by hand
 
-In a second terminal, from the repository root:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-The app is at http://localhost:5173. Vite proxies `/api` to the backend on port
-8000, which keeps the SPA same-origin with the API so the session cookie behaves
-in development exactly as it will in the built app.
+The scripts above are only convenience wrappers:
 
 ```bash
-npm run build    # type-check and produce dist/
-npm run lint
+cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+cd frontend && npm install && npm run dev
+cd frontend && npm run build    # type-check and produce dist/
+cd frontend && npm run lint
 ```
+
+The backend serves `frontend/dist` automatically when that directory exists, which is what
+makes the single-port mode work. If it doesn't exist, the backend just serves the API.
 
 ### Other CLI commands
 
@@ -115,12 +133,23 @@ All settings are optional and read from `MT_`-prefixed environment variables or
 By default everything mutable lives in `data/` at the repository root, so relocating
 or backing up the app is a matter of copying that directory.
 
-## Backup
+## Backup and restore
 
 Phase 1's backup strategy is the SQLite file plus manual JSON exports (§10 of the spec).
-Copying `data/` captures everything. Note that JSON backups include password hashes so
-that a restore is immediately usable, which makes backup files as sensitive as the
-database itself.
+Copying `data/` captures everything.
+
+From **Settings** in the app you can download a full JSON backup, download the service
+history as CSV, or restore from a backup file. Two things to know about restoring:
+
+- It **replaces everything**, rather than merging. That is deliberate — it exists for
+  disaster recovery and rehosting, not for combining two databases.
+- Your current data is written to a timestamped file in `data/backups/` immediately
+  before the restore is applied, so picking the wrong file is recoverable. You are signed
+  out afterwards, because the accounts have been replaced.
+
+JSON backups include password hashes so that a restore is immediately usable, which makes
+a backup file as sensitive as the database itself. CSV is the human-readable one and is
+never used for restoring.
 
 ## Roadmap (post-Phase 1)
 

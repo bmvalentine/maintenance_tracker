@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, FastAPI
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -15,11 +17,17 @@ from app.api.routes import (
     transfer,
 )
 from app.config import Settings, get_settings
+from app.static import FRONTEND_DIST, mount_frontend
 
 API_PREFIX = "/api"
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    frontend_dist: Path | None = FRONTEND_DIST,
+) -> FastAPI:
+    """Build the API. Pass ``frontend_dist=None`` to serve the API alone."""
     settings = settings or get_settings()
     settings.ensure_directories()
 
@@ -67,6 +75,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(api)
+
+    # Last, so the SPA catch-all cannot shadow an API route or the docs.
+    if frontend_dist is not None:
+        mount_frontend(app, frontend_dist, api_prefix=API_PREFIX)
+
     return app
 
 
