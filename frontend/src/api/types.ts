@@ -127,6 +127,12 @@ export interface Dashboard {
   assets: AssetDashboard[]
 }
 
+export interface SystemInfo {
+  /** Directory name, e.g. "data" or "data-dev". Never the full path. */
+  database_name: string
+  is_default_database: boolean
+}
+
 export interface AssetSpend {
   asset: Asset
   /** Exact decimal string, like every other money value. */

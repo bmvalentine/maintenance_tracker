@@ -1,0 +1,42 @@
+/* Deliberately loud. This only ever renders when you are pointed at a scratch
+   database, so it should read as "you are not where you usually are". */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  /* The theme's amber pair, so this follows dark mode like every other status. */
+  border: 1px solid var(--c-due-soon);
+  border-radius: 999px;
+  background: var(--c-due-soon-bg);
+  color: var(--c-due-soon);
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.name {
+  font-family: var(--font-mono);
+}
+
+/* On the login card it sits alone above the form rather than in a header row. */
+.standalone {
+  align-self: center;
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 720px) {
+  .label {
+    display: none;
+  }
+}

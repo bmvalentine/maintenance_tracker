@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '@/auth/useAuth'
+import { DatabaseBadge } from './DatabaseBadge'
 import { Button } from './ui/Button'
 import styles from './AppLayout.module.css'
 
@@ -45,6 +46,7 @@ export function AppLayout() {
           </nav>
 
           <div className={styles.user}>
+            <DatabaseBadge />
             <span className={styles.userName}>{user?.display_name}</span>
             <Button variant="ghost" size="small" onClick={handleSignOut}>
               Sign out

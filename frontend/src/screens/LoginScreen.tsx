@@ -3,8 +3,9 @@ import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/useAuth'
+import { DatabaseBadge } from '@/components/DatabaseBadge'
 import { Button } from '@/components/ui/Button'
-import { TextField } from '@/components/ui/Field'
+import { PasswordField, TextField } from '@/components/ui/Field'
 import { Alert, LoadingState } from '@/components/ui/Feedback'
 import styles from './LoginScreen.module.css'
 
@@ -54,6 +55,9 @@ export function LoginScreen() {
         </div>
 
         <form className={styles.form} onSubmit={handleSubmit}>
+          {/* Before the error, since "wrong password" on a scratch database
+              usually means the accounts are simply different ones. */}
+          <DatabaseBadge standalone />
           {error && <Alert>{error}</Alert>}
 
           <TextField
@@ -65,9 +69,8 @@ export function LoginScreen() {
             required
           />
 
-          <TextField
+          <PasswordField
             label="Password"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"

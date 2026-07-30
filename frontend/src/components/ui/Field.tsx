@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type {
   InputHTMLAttributes,
   ReactNode,
@@ -82,6 +82,51 @@ export function TextField({
           </div>
         )
       }}
+    </FieldShell>
+  )
+}
+
+interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> {
+  label: string
+  hint?: string
+  error?: string
+}
+
+/**
+ * A password box with a reveal toggle, for checking what you actually typed.
+ *
+ * The visibility is deliberately per-field and resets on unmount: it is for
+ * confirming a value in the moment, not a preference to be remembered.
+ */
+export function PasswordField({ label, hint, error, className, ...rest }: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false)
+
+  return (
+    <FieldShell label={label} hint={hint} error={error}>
+      {({ id, describedBy, invalid }) => (
+        <div className={styles.revealWrap}>
+          <input
+            {...rest}
+            type={visible ? 'text' : 'password'}
+            id={id}
+            aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
+            className={`${styles.control} ${styles.revealInput} ${invalid ? styles.invalid : ''} ${className ?? ''}`}
+          />
+          <button
+            type="button"
+            className={styles.reveal}
+            onClick={() => setVisible((current) => !current)}
+            aria-controls={id}
+            aria-pressed={visible}
+            // The visible word alone ("Show") doesn't say show what, which is
+            // all a screen reader would otherwise announce.
+            aria-label={visible ? 'Hide password' : 'Show password'}
+          >
+            {visible ? 'Hide' : 'Show'}
+          </button>
+        </div>
+      )}
     </FieldShell>
   )
 }

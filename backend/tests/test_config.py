@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from app.config import DEFAULT_DATA_DIR, Settings
 
 
@@ -50,6 +52,22 @@ class TestDataDirLayout:
         assert settings.db_path == tmp_path / "maintenance.db"
         assert settings.backups_dir == tmp_path / "backups"
         assert settings.resolved_database_url().endswith(str(tmp_path / "maintenance.db"))
+
+    def test_system_endpoint_needs_no_login(self, client: TestClient) -> None:
+        """The login screen shows the badge, so this answers before sign-in."""
+        response = client.get("/api/system")
+
+        assert response.status_code == 200
+        assert set(response.json()) == {"database_name", "is_default_database"}
+
+    def test_system_endpoint_never_leaks_the_path(self, client: TestClient) -> None:
+        """It is unauthenticated, so it gives the directory name and nothing more."""
+        body = client.get("/api/system").json()
+
+        # The tests run against a temp directory, so the name is not "data" —
+        # what matters is that no path separator comes back.
+        assert "/" not in body["database_name"]
+        assert body["is_default_database"] is False
 
     def test_secret_key_is_generated_per_data_dir(self, tmp_path: Path) -> None:
         # secret_key=None explicitly, since the test environment sets MT_SECRET_KEY

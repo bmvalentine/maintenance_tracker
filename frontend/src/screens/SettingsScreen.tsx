@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/useAuth'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { TextField } from '@/components/ui/Field'
+import { PasswordField, TextField } from '@/components/ui/Field'
 import { Alert, LoadingState } from '@/components/ui/Feedback'
 import { useAsync } from '@/lib/useAsync'
 import styles from './SettingsScreen.module.css'
@@ -111,25 +111,22 @@ function PasswordSection() {
 
       <form onSubmit={submit}>
         <div className={styles.formGrid}>
-          <TextField
+          <PasswordField
             label="Current password"
-            type="password"
             autoComplete="current-password"
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
             required
           />
-          <TextField
+          <PasswordField
             label="New password"
-            type="password"
             autoComplete="new-password"
             value={next}
             onChange={(e) => setNext(e.target.value)}
             required
           />
-          <TextField
+          <PasswordField
             label="Confirm new password"
-            type="password"
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
@@ -179,6 +176,41 @@ function UsersSection() {
           </div>
         </div>
       ))}
+    </section>
+  )
+}
+
+function DatabaseSection() {
+  const { data, error, loading, reload } = useAsync(() => api.system.info())
+
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHead}>
+        <h2>Database</h2>
+        <p className={styles.sectionNote}>
+          Which set of data you're working with. Set <code>MT_DATA_DIR</code> to point the app at
+          a scratch copy instead; see the README.
+        </p>
+      </div>
+
+      {loading && !data && <LoadingState />}
+      {error && <Alert onRetry={reload}>{error}</Alert>}
+
+      {data && (
+        <div className={styles.row}>
+          <div className={styles.rowText}>
+            <div className={styles.rowTitle}>
+              <code>{data.database_name}</code>
+              {!data.is_default_database && <span className={styles.scratch}>Scratch</span>}
+            </div>
+            <div className={styles.rowNote}>
+              {data.is_default_database
+                ? 'Your real data. This is the default.'
+                : 'A separate copy — its cars, history and accounts are not the real ones.'}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -340,6 +372,7 @@ export function SettingsScreen() {
         <ProfileSection />
         <PasswordSection />
         <UsersSection />
+        <DatabaseSection />
         <ExportSection />
         <RestoreSection />
       </div>

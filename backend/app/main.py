@@ -17,6 +17,7 @@ from app.api.routes import (
     reference,
     reports,
     schedules,
+    system,
     transfer,
 )
 from app.config import Settings, get_settings
@@ -80,6 +81,7 @@ def create_app(
     api.include_router(dashboard.router)
     api.include_router(reports.router)
     api.include_router(transfer.router)
+    api.include_router(system.router)
 
     @api.get("/health", tags=["meta"])
     def health() -> dict[str, str]:

@@ -14,6 +14,7 @@ import type {
   ScheduleUpdateInput,
   ServiceType,
   SpendReport,
+  SystemInfo,
   User,
 } from './types'
 
@@ -128,6 +129,10 @@ export const api = {
     updateDisplayName: (display_name: string) =>
       request<User>('PATCH', '/auth/me', { display_name }),
     users: () => request<User[]>('GET', '/auth/users'),
+  },
+
+  system: {
+    info: () => request<SystemInfo>('GET', '/system'),
   },
 
   dashboard: {

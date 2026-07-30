@@ -99,3 +99,44 @@ select.control {
   color: var(--c-text-faint);
   pointer-events: none;
 }
+
+.revealWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Room for the button, so a long password doesn't run underneath it. */
+.revealInput {
+  padding-right: 62px;
+}
+
+/* Edge draws its own reveal control; two of them side by side is confusing. */
+.revealInput::-ms-reveal,
+.revealInput::-ms-clear {
+  display: none;
+}
+
+.reveal {
+  position: absolute;
+  right: 5px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reveal:hover {
+  color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.reveal:focus-visible {
+  outline: none;
+  color: var(--c-accent);
+  box-shadow: 0 0 0 2px var(--c-accent);
+}
