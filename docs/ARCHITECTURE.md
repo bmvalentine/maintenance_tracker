@@ -19,6 +19,7 @@ The diagrams below are Mermaid and render directly on GitHub.
 - [Runtime state](#runtime-state)
 - [Module map](#module-map)
 - [Decisions worth knowing](#decisions-worth-knowing)
+- [Backlog: what to revisit as this grows](#backlog-what-to-revisit-as-this-grows)
 
 ---
 
@@ -353,3 +354,100 @@ the backend exists for the same reason, with "odometer" appearing only in car-fa
 and omitting hashes would lock both users out of the app they were trying to recover. That
 makes a backup file as sensitive as the database itself, and it is why a restore replaces
 rather than merges.
+
+---
+
+## Backlog: what to revisit as this grows
+
+Every decision above was right for two trusted people on a home network. None of them are
+wrong yet. This list exists so that a future change in scale or exposure — more users, a
+phone on cellular data, a machine that isn't yours — has a place to land as a deliberate
+decision instead of a surprise. Nothing here is scheduled; it's here to be picked up when
+its trigger actually occurs.
+
+### Security
+
+- **Sessions cannot be revoked before they expire.** Covered under
+  [Decisions worth knowing](#decisions-worth-knowing) above. Fix is a server-side session
+  table (or a session version number on `User`, bumped on password change and checked
+  per-request) so a sign-out or password change actually invalidates a cookie taken
+  earlier, not just the one in the current browser.
+  **Trigger:** before a device outside your own control could plausibly hold a session —
+  a shared or public computer, or exposure beyond the LAN.
+
+- **No login rate limiting.** `/api/auth/login` will attempt an Argon2 verify as many
+  times as it's asked to. Argon2's own cost is the only friction. Fine when the only
+  people who can reach the port are the two people who live with the database.
+  **Trigger:** the app becomes reachable from anywhere other than your home network.
+
+- **Cookies are sent over plain HTTP.** `https_only=False` is set deliberately (§3: LAN
+  only), and a secure cookie would simply stop being sent at all under the current setup.
+  Turning this on requires TLS in front of the app first — plausibly a reverse proxy like
+  Caddy or nginx doing the certificate, with the app remaining as it is behind it.
+  **Trigger:** reachable from outside the home network, at all.
+
+- **No CSRF-specific defence.** `SameSite=Lax` on the session cookie already blocks the
+  classic cross-site form-post attack, and every state-changing request requires a JSON
+  content type that a plain HTML form cannot send. Worth a real audit rather than reasoning
+  about it from here, if the trust model ever changes.
+  **Trigger:** before treating the app as safe to expose beyond the LAN.
+
+### Data and scale
+
+- **SQLite is a single file with a single writer.** Entirely adequate for two people and a
+  handful of assets — this is the same reasoning that makes SQLite the right choice for
+  Phase 1 at all. A move to Postgres would matter if either concurrent write volume or
+  the need to run more than one app process at once shows up.
+  **Trigger:** noticeable write contention, or wanting more than one server process.
+
+- **Dashboard and schedule status are computed fresh on every request**, over every active
+  asset and its schedules — see
+  [What is stored versus what is computed](#what-is-stored-versus-what-is-computed). Free
+  at car-and-bicycle scale; would want caching or a materialised column if the asset count
+  ever ran into the hundreds.
+  **Trigger:** the dashboard becomes perceptibly slow to load.
+
+- **Backup and restore hold the entire database in memory as one JSON document.** Fine at
+  the size two vehicles' history reaches. A larger install would want to stream both
+  directions rather than build one payload.
+  **Trigger:** an export takes long enough, or is big enough, to notice.
+
+- **No scheduled, automatic, off-machine backups.** The safety net today is the
+  pre-restore snapshot plus whatever backup regime you apply to the whole machine — see
+  [Backups](RUNNING.md#backups). There is nothing yet that takes a JSON export on a
+  schedule and puts it somewhere other than this machine.
+  **Trigger:** before this is the only copy of data you'd actually mind losing.
+
+### Operability
+
+- **No CI.** Tests and linting run locally (`pytest`, `ruff`) but nothing runs them on
+  push or before a merge. Cheap to add and worth doing before more than one person is
+  contributing changes.
+  **Trigger:** a second contributor, or a change that breaks something local testing
+  didn't catch.
+
+- **No structured logging or metrics beyond the startup line naming the database.**
+  Sufficient for a process you can watch in a terminal. A background service — say, run as
+  a login item or a system daemon rather than a terminal you're looking at — would want
+  actual log output to check after the fact.
+  **Trigger:** the app runs unattended, rather than in a terminal you started yourself.
+
+- **Records are hard-deleted.** Deleting a record removes it outright; a linked schedule
+  falls back to `NULL` rather than the deletion being undoable (short of a database
+  restore). A soft-delete or an edit/delete audit trail would recover this without giving
+  up the simplicity of the current model.
+  **Trigger:** a delete-by-mistake that a backup didn't happen to cover.
+
+### Product surface
+
+- **Two fixed accounts, created only via the CLI.** Correct for §3's "2 shared users, full
+  access." Self-service account creation, or per-account permissions, would be new scope
+  driven by a new requirement, not a gap in what exists.
+  **Trigger:** a third person needs their own account, or accounts stop being fully shared.
+
+- **One asset type.** The `assets` / `car_details` split exists specifically so this is
+  additive — see [Decisions worth knowing](#decisions-worth-knowing) — but it is still a
+  new details table, a new schedule template set, and new screens per asset type, not a
+  configuration flag.
+  **Trigger:** the first non-car asset actually gets added, per the roadmap in the
+  [README](../README.md#roadmap).
