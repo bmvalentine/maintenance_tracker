@@ -161,16 +161,35 @@ username and password**. The temporary account from step 5 no longer exists.
 
 ## Starting the app
 
-Two ways, depending on what you are doing.
+There are two scripts. **Use `serve.sh` unless you are editing code.**
 
-### Normal use
+| | `serve.sh` | `dev.sh` |
+|---|---|---|
+| Open | `http://127.0.0.1:8000` | `http://localhost:5173` |
+| Picks up code edits | No — restart to rebuild | Yes, immediately |
+| Processes | One | Two |
+| For | Using the app | Working on the app |
+
+Both read and write the same database in `data/`, so nothing about your cars or history
+differs between them and you can switch back and forth freely. Ctrl-C stops either one.
+
+### Normal use — `serve.sh`
 
 ```bash
 ./scripts/serve.sh
 ```
 
-Builds the frontend and serves everything from **http://127.0.0.1:8000**. One address, one
-process. This is what you want when you are simply using the app.
+This runs the app the way it is meant to run. It compiles the frontend into static files
+and hands them to the Python backend, so a single process serves everything from a single
+address: **http://127.0.0.1:8000**. No development tooling is involved and nothing else is
+listening.
+
+The tradeoff is that it builds on every start — a few seconds once npm's cache is warm,
+a minute or two the very first time — and a running instance will not notice changes to
+the source. Edit a file and you must stop and start it again to see the difference.
+
+This is what you want for ordinary use, and it is the only one you need on a machine where
+you are not developing.
 
 To use a different port:
 
@@ -178,18 +197,34 @@ To use a different port:
 MT_PORT=9000 ./scripts/serve.sh
 ```
 
-### Working on the code
+### Working on the code — `dev.sh`
 
 ```bash
 ./scripts/dev.sh
 ```
 
-Runs the API on port 8000 and the Vite development server on port 5173. Use
-**http://localhost:5173** — that one reloads the page as you edit files. Both halves start
-and stop together.
+This runs the app in two halves so it can react to your edits:
 
-> Use `localhost`, not `127.0.0.1`, for the development server: Vite listens on the IPv6
-> loopback and `http://127.0.0.1:5173` will refuse the connection.
+- The **API** on port 8000, which restarts itself whenever you save a `.py` file.
+- The **Vite development server** on port 5173, which pushes frontend changes straight
+  into the browser, usually without even reloading the page.
+
+Open **http://localhost:5173**. Vite serves the page and quietly forwards `/api` calls
+through to the backend, which keeps the browser talking to a single origin — the session
+cookie then behaves exactly as it does in the built app. Going to port 8000 directly during
+development still answers for the API, but serves whatever `serve.sh` last built — a stale
+copy of the app, or nothing at all if you have never run it — rather than the code you are
+editing.
+
+That instant feedback is the entire reason this script exists. It buys you nothing if you
+are not writing code, and it costs two processes and two ports. Both halves start and stop
+together, and if either dies the script exits rather than leaving half the app running and
+looking healthy.
+
+> **Use `localhost`, not `127.0.0.1`.** Vite listens on the IPv6 loopback, so
+> `http://127.0.0.1:5173` simply refuses the connection — which looks exactly like the
+> server having failed to start. This applies only to port 5173; the API on 8000 answers
+> to both.
 
 ---
 
