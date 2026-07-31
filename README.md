@@ -9,6 +9,7 @@ A local-first app for tracking maintenance history and upcoming service needs �
 | **[User Guide](docs/USER-GUIDE.md)** | Using the app: every screen and field, common tasks, and what to do when something looks wrong. |
 | **[Running Maintenance Tracker](docs/RUNNING.md)** | Installing on a new machine, starting and stopping, moving your data, updating, and troubleshooting. |
 | **[Phase 1 Specification](docs/PHASE-1-SPEC.md)** | What was built and why. The source of truth for requirements, data model, and API surface. |
+| **[Phase 2 Specification](docs/PHASE-2-SPEC.md)** | Extending to new asset types (bicycle, generator, AC unit, garage door, 3D printer, appliances) — spec drafted, not yet built. |
 
 ## Status
 
@@ -104,9 +105,9 @@ These follow from the spec but are easy to trip over:
   and Alembic follows it. The app and CLI both print which database they opened, since
   the default is the real one.
 
-## Roadmap (post-Phase 1)
+## Roadmap
 
-- Additional asset types (bicycle, generator, AC units, garage door, 3D printer, coffee equipment)
+- **Phase 2 (specified, not yet built):** additional asset types — bicycle, generator, AC units, garage door, 3D printer, and a generic appliance type covering kitchen appliances, coffee grinder, and coffee machine. See [`docs/PHASE-2-SPEC.md`](docs/PHASE-2-SPEC.md).
 - iOS app / mobile-friendly remote access
 - Cloud hosting for access away from home
 - Recall lookup integration (NHTSA)
