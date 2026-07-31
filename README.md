@@ -8,6 +8,7 @@ A local-first app for tracking maintenance history and upcoming service needs â€
 |---|---|
 | **[User Guide](docs/USER-GUIDE.md)** | Using the app: every screen and field, common tasks, and what to do when something looks wrong. |
 | **[Running Maintenance Tracker](docs/RUNNING.md)** | Installing on a new machine, starting and stopping, moving your data, updating, and troubleshooting. |
+| **[Architecture](docs/ARCHITECTURE.md)** | How the system is put together: layers, data model, request flow, and the decisions behind them. |
 | **[Phase 1 Specification](docs/PHASE-1-SPEC.md)** | What was built and why. The source of truth for requirements, data model, and API surface. |
 | **[Phase 2 Specification](docs/PHASE-2-SPEC.md)** | Extending to new asset types (bicycle, generator, AC unit, garage door, 3D printer, appliances) â€” spec drafted, not yet built. |
 
